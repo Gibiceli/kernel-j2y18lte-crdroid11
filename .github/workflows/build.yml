@@ -25,7 +25,7 @@ jobs:
           mkdir -p $HOME/toolchain
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git $HOME/toolchain/arm-4.9
 
-      - name: Compile Kernel (j2y18lte_defconfig - pure zImage for Samsung QCDT)
+      - name: Compile Kernel (j2y18lte_defconfig - pure zImage + dtbs for Samsung QCDT)
         run: |
           export ARCH=arm
           export SUBARCH=arm
@@ -34,17 +34,24 @@ jobs:
           export KBUILD_BUILD_HOST=github-actions
           mkdir -p out
           make O=out ARCH=arm j2y18lte_defconfig
-          make -j$(nproc --all) O=out ARCH=arm CROSS_COMPILE=$CROSS_COMPILE zImage
+          make -j$(nproc --all) O=out ARCH=arm CROSS_COMPILE=$CROSS_COMPILE zImage dtbs
           ls -lh out/arch/arm/boot/zImage
           file out/arch/arm/boot/zImage
+          mkdir -p out/release
+          cp out/arch/arm/boot/zImage out/release/zImage
+          # Build dtbToolCM and pack QCDT dt.img (2048 page size)
+          git clone --depth=1 https://github.com/LineageOS/android_system_tools_dtbtool.git $HOME/dtbtool
+          gcc -O2 $HOME/dtbtool/dtbtool.c -o $HOME/dtbtool/dtbToolCM
+          $HOME/dtbtool/dtbToolCM -2 -o out/release/dt.img -s 2048 -p out/scripts/dtc/ out/arch/arm/boot/dts/samsung/msm8917/
+          ls -lh out/release/
 
       - name: Verify LZ4 ZRAM in compiled .config
         run: |
-          grep -E "CONFIG_ZRAM=|CONFIG_ZRAM_LZ4_COMPRESS=|CONFIG_ANDROID_BINDER_IPC_32BIT=|CONFIG_PANEL_EA8061S_AMS498QV01_QHD=|CONFIG_ZSWAP=|CONFIG_FRONTSWAP=|CONFIG_ARM_APPENDED_DTB" out/.config
+          grep -E "CONFIG_ZRAM=|CONFIG_ZRAM_LZ4_COMPRESS=|CONFIG_ANDROID_BINDER_IPC_32BIT=|CONFIG_PANEL_EA8061S_AMS498QV01_QHD=|CONFIG_ZSWAP=|CONFIG_FRONTSWAP=|CONFIG_TIMA=|CONFIG_SAMSUNG_PRODUCT_SHIP=|CONFIG_ARM_APPENDED_DTB" out/.config
 
-      - name: Upload pure zImage Artifact
+      - name: Upload pure zImage + dt.img Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zImage-J2Pro-LZ4-j2y18lte
-          path: out/arch/arm/boot/zImage
+          name: zImage-dt-J2Pro-LZ4-v3
+          path: out/release/
 

@@ -25,7 +25,7 @@ jobs:
           mkdir -p $HOME/toolchain
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git $HOME/toolchain/arm-4.9
 
-      - name: Compile Kernel (j2y18lte_defconfig)
+      - name: Compile Kernel (j2y18lte_defconfig - pure zImage for Samsung QCDT)
         run: |
           export ARCH=arm
           export SUBARCH=arm
@@ -34,46 +34,17 @@ jobs:
           export KBUILD_BUILD_HOST=github-actions
           mkdir -p out
           make O=out ARCH=arm j2y18lte_defconfig
-          make -j$(nproc --all) O=out ARCH=arm CROSS_COMPILE=$CROSS_COMPILE zImage-dtb
-          ls -lh out/arch/arm/boot/
+          make -j$(nproc --all) O=out ARCH=arm CROSS_COMPILE=$CROSS_COMPILE zImage
+          ls -lh out/arch/arm/boot/zImage
+          file out/arch/arm/boot/zImage
 
       - name: Verify LZ4 ZRAM in compiled .config
         run: |
-          grep -E "CONFIG_ZRAM=|CONFIG_ZRAM_LZ4_COMPRESS=|CONFIG_ANDROID_BINDER_IPC_32BIT=|CONFIG_PANEL_EA8061S_AMS498QV01_QHD=|CONFIG_ZSWAP=|CONFIG_FRONTSWAP=" out/.config
+          grep -E "CONFIG_ZRAM=|CONFIG_ZRAM_LZ4_COMPRESS=|CONFIG_ANDROID_BINDER_IPC_32BIT=|CONFIG_PANEL_EA8061S_AMS498QV01_QHD=|CONFIG_ZSWAP=|CONFIG_FRONTSWAP=|CONFIG_ARM_APPENDED_DTB" out/.config
 
-      - name: Package AnyKernel3 flashable ZIP
-        run: |
-          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
-          cp out/arch/arm/boot/zImage-dtb AnyKernel3/zImage-dtb
-          cat << 'EOF' > AnyKernel3/anykernel.sh
-          # AnyKernel3 Ramdisk Mod Script for Samsung Galaxy J2 Pro (j2y18lte / SM-J250M)
-          properties() { '
-          kernel.string=J2Pro-LZ4 (3.18.124) for crDroid 11
-          do.devicecheck=0
-          do.modules=0
-          do.systemless=1
-          do.cleanup=1
-          do.cleanuponabort=0
-          supported.versions=11
-          '; }
-
-          block=/dev/block/bootdevice/by-name/boot;
-          is_slot_device=0;
-          ramdisk_compression=auto;
-
-          . tools/ak3-core.sh;
-
-          # Keep existing crDroid 11 + Magisk ramdisk intact, only replace zImage-dtb
-          split_boot;
-          flash_boot;
-          EOF
-          cd AnyKernel3
-          zip -r9 ../AnyKernel3-J2Pro-LZ4-j2y18lte.zip * -x .git README.md *placeholder
-          ls -lh ../AnyKernel3-J2Pro-LZ4-j2y18lte.zip
-
-      - name: Upload AnyKernel3 ZIP Artifact
+      - name: Upload pure zImage Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AnyKernel3-J2Pro-LZ4-j2y18lte
-          path: AnyKernel3-J2Pro-LZ4-j2y18lte.zip
+          name: zImage-J2Pro-LZ4-j2y18lte
+          path: out/arch/arm/boot/zImage
 

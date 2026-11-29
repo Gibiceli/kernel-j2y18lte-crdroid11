@@ -389,3 +389,8 @@ config CAMERA_DUAL_FRONT
         depends on MSMB_CAMERA
         ---help---
           Enables support for front multi camera.
+
+config J2Y18_ACTUATOR
+	bool "J2Y18 camera actuator support"
+	depends on MSMB_CAMERA
+	default y

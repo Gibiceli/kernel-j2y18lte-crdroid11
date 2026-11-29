@@ -17,7 +17,8 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf lib32ncurses5-dev lib32z1-dev libc6-dev-i386 libelf-dev libncurses5-dev libssl-dev libxml2 lzop python3 unzip zip
+          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf lib32ncurses5-dev lib32z1-dev libc6-dev-i386 libelf-dev libncurses5-dev libssl-dev libxml2 lzop python2 python3 unzip zip
+          which python2 || sudo ln -sf $(which python3) /usr/local/bin/python2
 
       - name: Download ARM GCC 4.9 toolchain
         run: |
@@ -75,3 +76,4 @@ jobs:
         with:
           name: AnyKernel3-J2Pro-LZ4-j2y18lte
           path: AnyKernel3-J2Pro-LZ4-j2y18lte.zip
+
